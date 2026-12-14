@@ -1,9 +1,9 @@
 {
-  "source": "sample",
+  "source": "cfbd",
   "season": 2027,
-  "lastUpdated": "2026-12-13T12:00:00.000Z",
-  "lastChecked": "2026-12-13T12:00:00.000Z",
+  "lastUpdated": "2026-12-14T03:33:35.575Z",
+  "lastChecked": "2026-12-14T03:33:35.575Z",
   "lastError": null,
-  "apiConnected": false,
-  "count": 820
+  "apiConnected": true,
+  "count": 672
 }
