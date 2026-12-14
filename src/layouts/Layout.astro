@@ -46,9 +46,9 @@ const updated = new Date(meta.lastUpdated).toLocaleString('en-US', { month: 'sho
   <a href="#main" class="sr-only focus:not-sr-only focus:absolute focus:left-2 focus:top-2 focus:z-50 btn">Skip to content</a>
   <header class="sticky top-0 z-30 border-b border-zinc-200 bg-white/95 backdrop-blur dark:border-zinc-800 dark:bg-[#0b0d10]/95">
     <div class="mx-auto flex h-14 max-w-6xl items-center gap-3 px-4">
-      <a href="/" class="flex shrink-0 items-center gap-2 font-black tracking-tight no-underline" aria-label="Portal Tracker home">
+      <a href="/" class="flex shrink-0 items-center gap-2 font-black tracking-tight no-underline">
         <span class="grid h-8 w-8 place-items-center rounded-md bg-brand-600 text-sm text-white" aria-hidden="true">PT</span>
-        <span class="hidden sm:inline">Portal Tracker <span class="text-zinc-400 font-bold">'{String(SEASON).slice(2)}</span></span>
+        <span class="sr-only sm:not-sr-only">Portal Tracker <span class="text-zinc-400 font-bold">'{String(SEASON).slice(2)}</span></span>
       </a>
       <form action="/search" method="get" role="search" class="ml-auto flex-1 sm:max-w-xs">
         <label for="q" class="sr-only">Search players and teams</label>

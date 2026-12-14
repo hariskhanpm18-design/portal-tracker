@@ -20,8 +20,6 @@
   a { @apply underline-offset-2; }
   /* Let wide tables scroll inside grid cells instead of widening the page. */
   .grid > * { min-width: 0; }
-  /* Muted text must keep 4.5:1 contrast on the dark surface. */
-  .dark .text-zinc-500 { color: var(--color-zinc-400); }
   :focus-visible { @apply outline-2 outline-offset-2 outline-brand-500; }
 }
 
@@ -48,3 +46,6 @@
 }
 
 @media (prefers-reduced-motion: reduce) { * { animation: none !important; transition: none !important; } }
+
+/* Unlayered so it beats utilities: muted text keeps 4.5:1 contrast on dark surfaces. */
+.dark .text-zinc-500 { color: var(--color-zinc-400); }
