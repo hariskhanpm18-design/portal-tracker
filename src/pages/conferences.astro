@@ -1,0 +1,18 @@
+---
+import Layout from '../layouts/Layout.astro';
+import { conferences, signed, SEASON } from '../lib/data';
+const rows = [...conferences].sort((a, b) => b.talent - a.talent);
+---
+<Layout title={`Conference Transfer Portal Rankings ${SEASON}`} description={`Every Power 4 and Group of 6 conference ranked by ${SEASON} transfer portal net talent, incoming and outgoing players.`}>
+  <h1 class="h1">Conferences</h1>
+  <div class="mt-5 -mx-4 overflow-x-auto sm:mx-0">
+    <table class="tbl" data-sortable>
+      <thead><tr><th data-sort="text">Conference</th><th data-sort="text">Tier</th><th data-sort="num">Net talent</th><th data-sort="num">Net</th><th data-sort="num">In</th><th data-sort="num">Out</th><th data-sort="num">Teams</th></tr></thead>
+      <tbody>{rows.map((c) => (
+        <tr><td><a class="link" href={`/conference/${c.slug}`}>{c.name}</a></td><td>{c.tier}</td>
+        <td class:list={['font-bold tabular-nums', c.talent > 0 ? 'gain' : c.talent < 0 ? 'loss' : '']} data-v={c.talent}>{signed(c.talent)}</td>
+        <td class="tabular-nums" data-v={c.net}>{signed(c.net)}</td><td class="tabular-nums">{c.inCount}</td><td class="tabular-nums">{c.outCount}</td><td class="tabular-nums">{c.teams.length}</td></tr>))}
+      </tbody>
+    </table>
+  </div>
+</Layout>

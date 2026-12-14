@@ -1,0 +1,9 @@
+---
+interface Props { label: string; value: string | number; sub?: string; tone?: 'gain' | 'loss' | 'neutral' }
+const { label, value, sub, tone = 'neutral' } = Astro.props;
+---
+<div class="card">
+  <div class="kicker">{label}</div>
+  <div class:list={['mt-1 text-3xl font-black tabular-nums tracking-tight', tone === 'gain' && 'gain', tone === 'loss' && 'loss']}>{value}</div>
+  {sub && <div class="mt-1 text-xs text-zinc-500 dark:text-zinc-400">{sub}</div>}
+</div>

@@ -1,0 +1,69 @@
+---
+import Layout from '../../layouts/Layout.astro';
+import TeamBadge from '../../components/TeamBadge.astro';
+import StatTile from '../../components/StatTile.astro';
+import PlayerTable from '../../components/PlayerTable.astro';
+import PositionBars from '../../components/PositionBars.astro';
+import WatchButton from '../../components/WatchButton.astro';
+import ShareButtons from '../../components/ShareButtons.astro';
+import { teams, signed, confBySlug, SEASON, type TeamStats } from '../../lib/data';
+
+export function getStaticPaths() {
+  return teams.map((t) => ({ params: { slug: t.slug }, props: { team: t } }));
+}
+const { team: t } = Astro.props as { team: TeamStats };
+const conf = confBySlug.get(t.conf)!;
+const confRank = [...conf.teams].sort((a, b) => b.talent - a.talent).findIndex((x) => x.slug === t.slug) + 1;
+const shareText = `${t.name} ${SEASON} portal class: +${t.inCount} / −${t.outCount}`;
+---
+<Layout title={`${t.name} Transfer Portal Tracker ${SEASON}: +${t.inCount} / −${t.outCount}`} description={`${t.name} ${SEASON} transfer portal: ${t.inCount} incoming, ${t.outCount} outgoing, net ${signed(t.net)}, talent score ${signed(t.talent)}. Position needs, every commitment and departure.`} image={`/og/team/${t.slug}.png`}>
+  <nav class="kicker mb-3" aria-label="Breadcrumb"><a href="/teams" class="hover:underline">Teams</a> / <a href={`/conference/${t.conf}`} class="hover:underline">{t.confName}</a></nav>
+  <div class="flex flex-wrap items-start gap-4">
+    <TeamBadge name={t.name} size="lg" link={false} showName={false} />
+    <div class="min-w-0 flex-1">
+      <h1 class="h1">{t.name} <span class="text-zinc-400">portal class</span></h1>
+      <div class="mt-2 flex flex-wrap items-center gap-2">
+        <span class="chip">{t.confName}</span><span class="chip">{t.tier}</span>
+        {t.coach && <span class="chip border-violet-400 bg-violet-50 text-violet-900 dark:border-violet-700 dark:bg-violet-950 dark:text-violet-100" title={`Previous: ${t.coach.out}`}>New head coach{t.coach.newCoach ? `: ${t.coach.newCoach}` : ' (search open)'}</span>}
+      </div>
+    </div>
+    <WatchButton kind="team" id={t.slug} />
+  </div>
+
+  <p class="mt-5 max-w-3xl text-[15px] leading-relaxed text-zinc-700 dark:text-zinc-300">{t.summary}</p>
+
+  <div class="mt-6 grid grid-cols-2 gap-3 sm:grid-cols-4">
+    <StatTile label="Incoming" value={t.inCount} sub="committed / enrolled" />
+    <StatTile label="Outgoing" value={t.outCount} sub="entered or left" />
+    <StatTile label="Net players" value={signed(t.net)} tone={t.net > 0 ? 'gain' : t.net < 0 ? 'loss' : 'neutral'} />
+    <StatTile label="Net talent" value={signed(t.talent)} sub={`#${confRank} in ${t.confName}`} tone={t.talent > 0 ? 'gain' : t.talent < 0 ? 'loss' : 'neutral'} />
+  </div>
+
+  <div class="mt-6 grid gap-4 lg:grid-cols-[1fr_20rem]">
+    <section class="card" aria-labelledby="pos-h">
+      <h2 id="pos-h" class="h2 mb-3">Position by position</h2>
+      <PositionBars byPos={t.byPos} />
+    </section>
+    <section class="card" aria-labelledby="needs-h">
+      <h2 id="needs-h" class="h2 mb-3">Position needs</h2>
+      {t.needs.length === 0 ? <p class="text-sm text-zinc-500">No glaring holes from the portal so far.</p> : (
+        <ul class="space-y-2">
+          {t.needs.map((n) => (<li class="flex items-center gap-2 rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-sm dark:border-red-900 dark:bg-red-950/50"><span aria-hidden="true">⚠</span><strong>{n.pos}</strong><span>{n.text}</span></li>))}
+        </ul>)}
+    </section>
+  </div>
+
+  <section class="mt-8" aria-labelledby="in-h">
+    <h2 id="in-h" class="h2 mb-2">Incoming <span class="text-zinc-400">({t.inCount})</span></h2>
+    <PlayerTable players={t.incoming} show={['origin']} empty="No commitments yet." caption={`${t.name} incoming transfers`} />
+  </section>
+  <section class="mt-8" aria-labelledby="out-h">
+    <h2 id="out-h" class="h2 mb-2">Outgoing <span class="text-zinc-400">({t.outCount})</span></h2>
+    <PlayerTable players={t.outgoing} show={['destination']} empty="No departures yet." caption={`${t.name} outgoing transfers`} />
+  </section>
+
+  <div class="mt-8 flex flex-wrap items-center justify-between gap-3">
+    <ShareButtons text={shareText} />
+    <a class="btn" href={`/compare?teams=${t.slug}`}>Compare {t.name} →</a>
+  </div>
+</Layout>

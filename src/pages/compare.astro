@@ -1,0 +1,55 @@
+---
+import Layout from '../layouts/Layout.astro';
+import { teams, POSITION_GROUPS, SEASON } from '../lib/data';
+const opts = [...teams].sort((a, b) => a.name.localeCompare(b.name));
+---
+<Layout title={`Compare Transfer Portal Classes ${SEASON}`} description={`Compare 2–3 college football teams' ${SEASON} transfer portal classes side by side: incoming, outgoing, net talent and position-by-position changes.`}>
+  <h1 class="h1">Compare teams</h1>
+  <form id="cmp" class="sticky-filters mt-4 grid grid-cols-1 gap-2 sm:grid-cols-3" aria-label="Choose teams">
+    {[0, 1, 2].map((i) => (<>
+      <label class="sr-only" for={`t${i}`}>Team {i + 1}</label>
+      <select id={`t${i}`} class="input"><option value="">{i === 2 ? 'Add a third team (optional)' : `Choose team ${i + 1}`}</option>{opts.map((t) => <option value={t.slug}>{t.name}</option>)}</select>
+    </>))}
+  </form>
+  <div id="cmp-out" class="mt-6" aria-live="polite"><p class="text-sm text-zinc-500">Pick at least two teams.</p></div>
+  <script type="application/json" id="pos-groups" set:html={JSON.stringify(POSITION_GROUPS)} />
+</Layout>
+<script>
+  import { load, badge } from '../scripts/render';
+  const POS: string[] = JSON.parse(document.getElementById('pos-groups')!.textContent!);
+  const sels = [0, 1, 2].map((i) => document.getElementById(`t${i}`) as HTMLSelectElement);
+  const out = document.getElementById('cmp-out')!;
+  const init = (new URLSearchParams(location.search).get('teams') ?? '').split(',').filter(Boolean);
+  init.slice(0, 3).forEach((s, i) => (sels[i].value = s));
+  const sg = (n: number) => (n > 0 ? `+${n}` : n < 0 ? `−${Math.abs(n)}` : '0');
+  const tone = (n: number) => (n > 0 ? 'gain' : n < 0 ? 'loss' : '');
+  async function render() {
+    const picked = sels.map((s) => s.value).filter(Boolean);
+    history.replaceState(null, '', picked.length ? `?teams=${picked.join(',')}` : location.pathname);
+    if (picked.length < 2) { out.innerHTML = '<p class="text-sm text-zinc-500">Pick at least two teams.</p>'; return; }
+    const all = await load<any[]>('/data/teams.json');
+    const ts = picked.map((s) => all.find((t) => t.slug === s)).filter(Boolean);
+    const best = (f: (t: any) => number) => Math.max(...ts.map(f));
+    const row = (label: string, f: (t: any) => number, fmt = (n: number) => String(n), higherBetter = true) => {
+      const b = higherBetter ? best(f) : Math.min(...ts.map(f));
+      return `<tr><th scope="row" class="!static !bg-transparent">${label}</th>${ts.map((t) => `<td class="tabular-nums ${f(t) === b && ts.length > 1 ? 'font-black' : ''}">${fmt(f(t))}${f(t) === b ? ' <span class="sr-only">(best)</span>' : ''}</td>`).join('')}</tr>`;
+    };
+    const posRows = POS.filter((g) => ts.some((t) => t.byPos[g].in || t.byPos[g].out)).map((g) => `<tr><th scope="row" class="!static !bg-transparent">${g}</th>${ts.map((t) => { const v = t.byPos[g]; const n = v.in - v.out; return `<td class="tabular-nums"><span class="${tone(n)} font-bold">${sg(n)}</span> <span class="text-xs text-zinc-500">(+${v.in}/−${v.out})</span></td>`; }).join('')}</tr>`).join('');
+    const list = (arr: any[]) => arr.length ? arr.map(([s, n, p]) => `<a class="link" href="/player/${s}">${n}</a> <span class="text-xs text-zinc-500">${p}</span>`).join('<br>') : '—';
+    out.innerHTML = `<div class="-mx-4 overflow-x-auto sm:mx-0"><table class="tbl">
+      <thead><tr><th>Metric</th>${ts.map((t) => `<th class="!normal-case !text-sm !tracking-normal">${badge(t.name)}<div class="mt-1 text-[11px] font-semibold text-zinc-500">${t.conf}${t.coach ? ' · New HC' : ''}</div></th>`).join('')}</tr></thead>
+      <tbody>
+        ${row('Net talent', (t) => t.talent, sg)}${row('Incoming', (t) => t.in)}${row('Outgoing', (t) => t.out, String, false)}${row('Net players', (t) => t.net, sg)}
+        ${row('Talent in', (t) => t.talentIn)}${row('Talent out', (t) => t.talentOut, String, false)}
+        <tr><th scope="row" class="!static !bg-transparent">Avg incoming rating</th>${ts.map((t) => `<td class="tabular-nums">${t.avgIn ? t.avgIn.toFixed(4) : '—'}</td>`).join('')}</tr>
+        <tr><th scope="row" class="!static !bg-transparent">Top additions</th>${ts.map((t) => `<td class="whitespace-normal align-top">${list(t.topIn)}</td>`).join('')}</tr>
+        <tr><th scope="row" class="!static !bg-transparent">Top losses</th>${ts.map((t) => `<td class="whitespace-normal align-top">${list(t.topOut)}</td>`).join('')}</tr>
+        <tr><th scope="row" class="!static !bg-transparent">Needs</th>${ts.map((t) => `<td class="whitespace-normal align-top text-xs">${t.needs.slice(0, 3).join('<br>') || '—'}</td>`).join('')}</tr>
+        <tr><td colspan="${ts.length + 1}" class="pt-5 kicker">Net by position (added / lost)</td></tr>
+        ${posRows}
+      </tbody></table></div>
+      <p class="mt-3 text-xs text-zinc-500">Bold = best among the selected teams.</p>`;
+  }
+  sels.forEach((s) => s.addEventListener('change', render));
+  render();
+</script>

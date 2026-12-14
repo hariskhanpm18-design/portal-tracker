@@ -1,0 +1,70 @@
+---
+import Layout from '../layouts/Layout.astro';
+import TeamBadge from '../components/TeamBadge.astro';
+import StatusPill from '../components/StatusPill.astro';
+import { recentEvents, playerById, conferences, POSITION_GROUPS, fmtDate, starStr, SEASON } from '../lib/data';
+const initial = recentEvents.slice(0, 40);
+const STATUSES = ['Intends to enter', 'Entered', 'Committed', 'Enrolled', 'Withdrawn'];
+---
+<Layout title={`Live Transfer Portal Feed ${SEASON}: Newest Entries & Commitments`} description={`The newest college football transfer portal entries and commitments for ${SEASON}, filterable by conference, position, status and Power 4 vs Group of 6.`}>
+  <h1 class="h1">Live feed</h1>
+  <p class="mt-1 text-sm text-zinc-500">Newest portal entries, commitments and withdrawals. Filters are saved in the URL so you can share them.</p>
+
+  <form id="filters" class="sticky-filters mt-4 grid grid-cols-2 gap-2 sm:grid-cols-5" aria-label="Filter feed">
+    <label class="sr-only" for="f-tier">Level</label>
+    <select id="f-tier" name="tier" class="input"><option value="">P4 + G6</option><option value="P4">Power 4</option><option value="G6">Group of 6</option></select>
+    <label class="sr-only" for="f-conf">Conference</label>
+    <select id="f-conf" name="conf" class="input"><option value="">All conferences</option>{conferences.map((c) => <option value={c.slug}>{c.name}</option>)}</select>
+    <label class="sr-only" for="f-pos">Position</label>
+    <select id="f-pos" name="pos" class="input"><option value="">All positions</option>{POSITION_GROUPS.map((g: string) => <option value={g}>{g}</option>)}</select>
+    <label class="sr-only" for="f-status">Status</label>
+    <select id="f-status" name="status" class="input"><option value="">All events</option>{STATUSES.map((s) => <option value={s}>{s}</option>)}</select>
+    <button type="reset" class="btn col-span-2 sm:col-span-1">Clear filters</button>
+  </form>
+
+  <p id="feed-count" class="mt-4 text-sm text-zinc-500" aria-live="polite">Showing the latest {initial.length} of {recentEvents.length} updates</p>
+  <ul id="feed" class="mt-2 space-y-2">
+    {initial.map((e) => { const p = playerById.get(e.id)!; return (
+      <li class="card flex flex-col gap-2 py-3 sm:flex-row sm:items-center sm:gap-4">
+        <div class="flex items-center gap-3 sm:w-44 sm:shrink-0"><time class="kicker w-14" datetime={e.date}>{fmtDate(e.date)}</time><StatusPill status={e.to} /></div>
+        <div class="min-w-0 flex-1"><a class="link" href={`/player/${p.slug}`}>{p.name}</a> <span class="text-sm text-zinc-500">{p.position} · <span class="text-amber-500">{starStr(p.stars)}</span></span>
+          <div class="text-sm text-zinc-600 dark:text-zinc-400">{e.note}</div></div>
+        <div class="flex flex-wrap items-center gap-2 text-sm"><TeamBadge name={p.origin} /><span class="text-zinc-400" aria-hidden="true">→</span><TeamBadge name={e.to === 'Withdrawn' ? p.origin : p.destination} /></div>
+      </li>); })}
+  </ul>
+  <div class="mt-4 text-center"><button id="more" type="button" class="btn">Load more</button></div>
+</Layout>
+
+<script>
+  import { load, eventItem, P, type CP, type CE } from '../scripts/render';
+  const form = document.getElementById('filters') as HTMLFormElement;
+  const list = document.getElementById('feed')!;
+  const count = document.getElementById('feed-count')!;
+  const more = document.getElementById('more') as HTMLButtonElement;
+  let limit = 40;
+  const params = new URLSearchParams(location.search);
+  for (const [k, v] of params) { const el = form.elements.namedItem(k) as HTMLSelectElement | null; if (el) el.value = v; }
+
+  async function render() {
+    const [players, events] = await Promise.all([load<CP[]>('/data/players.json'), load<CE[]>('/data/feed.json')]);
+    const bySlug = new Map(players.map((p) => [p[P.slug], p]));
+    const f = Object.fromEntries(new FormData(form)) as Record<string, string>;
+    const rows = events.filter((e) => {
+      const p = bySlug.get(e[1]); if (!p) return false;
+      if (f.status && e[2] !== f.status) return false;
+      if (f.pos && p[P.group] !== f.pos) return false;
+      if (f.tier && p[P.oTier] !== f.tier && p[P.dTier] !== f.tier) return false;
+      if (f.conf && p[P.oConf] !== f.conf && p[P.dConf] !== f.conf) return false;
+      return true;
+    });
+    list.innerHTML = rows.slice(0, limit).map((e) => eventItem(e, bySlug.get(e[1])!)).join('') || '<li class="card text-sm text-zinc-500">No updates match these filters.</li>';
+    count.textContent = `Showing ${Math.min(limit, rows.length)} of ${rows.length} updates`;
+    more.hidden = rows.length <= limit;
+    const q = new URLSearchParams(Object.entries(f).filter(([, v]) => v));
+    history.replaceState(null, '', q.toString() ? `?${q}` : location.pathname);
+  }
+  form.addEventListener('change', () => { limit = 40; render(); });
+  form.addEventListener('reset', () => setTimeout(() => { limit = 40; render(); }));
+  more.addEventListener('click', () => { limit += 60; render(); });
+  if ([...params.keys()].length) render();
+</script>

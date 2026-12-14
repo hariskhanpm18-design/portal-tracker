@@ -1,0 +1,22 @@
+---
+import Layout from '../layouts/Layout.astro';
+import TeamBadge from '../components/TeamBadge.astro';
+import { conferences, signed, SEASON } from '../lib/data';
+---
+<Layout title={`All Teams: ${SEASON} Transfer Portal Tracker`} description={`Transfer portal tracker for every Power 4 and Group of 6 program: incoming, outgoing, net and talent score for the ${SEASON} season.`}>
+  <h1 class="h1">All teams</h1>
+  <p class="mt-2 text-sm text-zinc-500">Net players and net talent score for each program. <span class="chip py-0 text-[10px]">New HC</span> = head coaching change this cycle.</p>
+  <div class="mt-6 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+    {conferences.map((c) => (
+      <section class="card">
+        <h2 class="h2 mb-2"><a class="hover:underline" href={`/conference/${c.slug}`}>{c.name}</a> <span class="text-xs font-bold text-zinc-400">{c.tier}</span></h2>
+        <ul class="divide-y divide-zinc-100 dark:divide-zinc-800">
+          {[...c.teams].sort((a, b) => a.name.localeCompare(b.name)).map((t) => (
+            <li class="flex items-center justify-between gap-2 py-1.5 text-sm">
+              <span><TeamBadge name={t.name} />{t.coach && <span class="ml-1.5 chip py-0 text-[10px]">New HC</span>}</span>
+              <span class="tabular-nums text-xs"><span class:list={[t.net > 0 ? 'gain' : t.net < 0 ? 'loss' : '']}>{signed(t.net)}</span> · <span class="text-zinc-500">{signed(t.talent)} tal</span></span>
+            </li>))}
+        </ul>
+      </section>))}
+  </div>
+</Layout>

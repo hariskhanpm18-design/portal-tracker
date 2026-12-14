@@ -1,0 +1,94 @@
+---
+import Layout from '../layouts/Layout.astro';
+import StatTile from '../components/StatTile.astro';
+import { players, events, totals, isSigned, POSITION_GROUPS, fmtDate, SEASON } from '../lib/data';
+
+const active = players.filter((p) => p.status !== 'Withdrawn');
+// By position: entered vs committed (2 series → legend).
+const byPos = POSITION_GROUPS.map((g: string) => {
+  const list = active.filter((p) => p.posGroup === g);
+  return { g, total: list.length, committed: list.filter(isSigned).length };
+}).filter((r) => r.total > 0).sort((a, b) => b.total - a.total);
+const maxPos = Math.max(1, ...byPos.map((r) => r.total));
+
+// By day: new portal entries per day (single series).
+const entriesByDay = new Map<string, number>();
+const commitsByDay = new Map<string, number>();
+for (const e of events) {
+  if (e.to === 'Entered' || e.to === 'Intends to enter') entriesByDay.set(e.date, (entriesByDay.get(e.date) ?? 0) + 1);
+  if (e.to === 'Committed' && !e.note.startsWith('Flipped')) commitsByDay.set(e.date, (commitsByDay.get(e.date) ?? 0) + 1);
+}
+const days = [...new Set([...entriesByDay.keys(), ...commitsByDay.keys()])].sort();
+const maxDay = Math.max(1, ...days.map((d) => Math.max(entriesByDay.get(d) ?? 0, commitsByDay.get(d) ?? 0)));
+
+const avg = (list: typeof players) => { const r = list.map((p) => p.rating).filter(Boolean) as number[]; return r.length ? r.reduce((a, b) => a + b, 0) / r.length : null; };
+const fmtAvg = (v: number | null) => (v ? v.toFixed(4) : '—');
+const p4Out = avg(active.filter((p) => p.originTier === 'P4')), g6Out = avg(active.filter((p) => p.originTier === 'G6'));
+const p4In = avg(active.filter((p) => isSigned(p) && p.destTier === 'P4')), g6In = avg(active.filter((p) => isSigned(p) && p.destTier === 'G6'));
+const p4Pct = (() => { const l = active.filter((p) => p.originTier === 'P4'); return l.length ? Math.round((l.filter(isSigned).length / l.length) * 100) : 0; })();
+const g6Pct = (() => { const l = active.filter((p) => p.originTier === 'G6'); return l.length ? Math.round((l.filter(isSigned).length / l.length) * 100) : 0; })();
+
+// Column chart geometry.
+const CW = 760, CH = 220, PADL = 32, PADB = 28;
+const bw = days.length ? Math.max(6, Math.min(28, (CW - PADL) / days.length / 2 - 2)) : 0;
+const step = days.length ? (CW - PADL) / days.length : 0;
+const y = (v: number) => CH - PADB - (v / maxDay) * (CH - PADB - 10);
+const ticks = [0, Math.round(maxDay / 2), maxDay];
+---
+<Layout title={`Transfer Portal Stats ${SEASON}: By Position, By Day, P4 vs G6`} description={`${SEASON} transfer portal statistics: transfers by position and by day, ${totals.pctCommitted}% committed, and average transfer rating for Power 4 vs Group of 6.`}>
+  <h1 class="h1">Portal stats</h1>
+  <div class="mt-5 grid grid-cols-2 gap-3 sm:grid-cols-4">
+    <StatTile label="Active entries" value={totals.active} />
+    <StatTile label="% committed" value={`${totals.pctCommitted}%`} sub={`P4 ${p4Pct}% · G6 ${g6Pct}%`} />
+    <StatTile label="Avg rating, P4 departures" value={fmtAvg(p4Out)} sub={`signing with P4: ${fmtAvg(p4In)}`} />
+    <StatTile label="Avg rating, G6 departures" value={fmtAvg(g6Out)} sub={`signing with G6: ${fmtAvg(g6In)}`} />
+  </div>
+
+  <section class="card mt-6" aria-labelledby="pos-h">
+    <h2 id="pos-h" class="h2">Transfers by position</h2>
+    <div class="mb-3 mt-2 flex gap-4 text-xs font-semibold text-zinc-600 dark:text-zinc-300">
+      <span class="flex items-center gap-1.5"><span class="h-3 w-3 rounded-sm" style="background:var(--series-1)"></span>Committed</span>
+      <span class="flex items-center gap-1.5"><span class="h-3 w-3 rounded-sm bg-zinc-300 dark:bg-zinc-600"></span>Still available</span>
+    </div>
+    <ul class="space-y-1.5">
+      {byPos.map((r) => (
+        <li class="grid grid-cols-[3rem_1fr_3rem] items-center gap-2 text-sm" data-tip={`${r.g}: ${r.total} total, ${r.committed} committed (${Math.round((r.committed / r.total) * 100)}%)`}>
+          <span class="font-bold">{r.g}</span>
+          <span class="flex h-5 gap-[2px]" style={`width:${(r.total / maxPos) * 100}%`}>
+            <span class="h-full rounded-l-[4px]" style={`width:${(r.committed / r.total) * 100}%;background:var(--series-1)`}></span>
+            <span class="h-full flex-1 rounded-r-[4px] bg-zinc-300 dark:bg-zinc-600"></span>
+          </span>
+          <span class="tabular-nums text-xs text-zinc-600 dark:text-zinc-300">{r.total}</span>
+        </li>))}
+    </ul>
+    <details class="mt-3 text-sm"><summary class="cursor-pointer font-semibold">View as table</summary>
+      <table class="tbl mt-2" data-sortable><thead><tr><th data-sort="text">Position</th><th data-sort="num">Total</th><th data-sort="num">Committed</th><th data-sort="num">% committed</th></tr></thead>
+        <tbody>{byPos.map((r) => <tr><td>{r.g}</td><td class="tabular-nums">{r.total}</td><td class="tabular-nums">{r.committed}</td><td class="tabular-nums">{Math.round((r.committed / r.total) * 100)}%</td></tr>)}</tbody></table>
+    </details>
+  </section>
+
+  <section class="card mt-6" aria-labelledby="day-h">
+    <h2 id="day-h" class="h2">Activity by day</h2>
+    <div class="mb-2 mt-2 flex gap-4 text-xs font-semibold text-zinc-600 dark:text-zinc-300">
+      <span class="flex items-center gap-1.5"><span class="h-3 w-3 rounded-sm" style="background:var(--series-2)"></span>New entries</span>
+      <span class="flex items-center gap-1.5"><span class="h-3 w-3 rounded-sm" style="background:var(--series-1)"></span>Commitments</span>
+    </div>
+    <div class="-mx-4 overflow-x-auto px-4">
+      <svg viewBox={`0 0 ${CW} ${CH}`} class="w-full min-w-[560px]" role="img" aria-label="Column chart of portal entries and commitments per day">
+        {ticks.map((t) => (<g><line x1={PADL} x2={CW} y1={y(t)} y2={y(t)} stroke="var(--grid)" /><text x={PADL - 6} y={y(t)} dy="0.35em" text-anchor="end" font-size="11" fill="var(--text-secondary)">{t}</text></g>))}
+        {days.map((d, i) => { const x = PADL + i * step + step / 2; const e = entriesByDay.get(d) ?? 0, c = commitsByDay.get(d) ?? 0; return (
+          <g data-tip={`${fmtDate(d)}: ${e} entries, ${c} commitments`}>
+            <rect x={x - step / 2} y="0" width={step} height={CH - PADB} fill="transparent" />
+            {e > 0 && <path d={`M${x - bw - 1},${CH - PADB} V${y(e) + 3} q0,-3 3,-3 h${bw - 6} q3,0 3,3 V${CH - PADB} Z`} fill="var(--series-2)" />}
+            {c > 0 && <path d={`M${x + 1},${CH - PADB} V${y(c) + 3} q0,-3 3,-3 h${bw - 6} q3,0 3,3 V${CH - PADB} Z`} fill="var(--series-1)" />}
+            {(i % Math.ceil(days.length / 8) === 0) && <text x={x} y={CH - 8} text-anchor="middle" font-size="11" fill="var(--text-secondary)">{fmtDate(d)}</text>}
+          </g>); })}
+        <line x1={PADL} x2={CW} y1={CH - PADB} y2={CH - PADB} stroke="var(--text-secondary)" stroke-opacity="0.5" />
+      </svg>
+    </div>
+    <details class="mt-3 text-sm"><summary class="cursor-pointer font-semibold">View as table</summary>
+      <table class="tbl mt-2" data-sortable><thead><tr><th data-sort="text">Date</th><th data-sort="num">Entries</th><th data-sort="num">Commitments</th></tr></thead>
+        <tbody>{days.map((d) => <tr><td data-v={d}>{fmtDate(d)}</td><td class="tabular-nums">{entriesByDay.get(d) ?? 0}</td><td class="tabular-nums">{commitsByDay.get(d) ?? 0}</td></tr>)}</tbody></table>
+    </details>
+  </section>
+</Layout>

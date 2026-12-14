@@ -1,0 +1,13 @@
+---
+interface Props { status: string }
+const { status } = Astro.props;
+const cls: Record<string, string> = {
+  'Intends to enter': 'bg-zinc-100 text-zinc-700 ring-zinc-300 dark:bg-zinc-800 dark:text-zinc-200 dark:ring-zinc-600',
+  Entered: 'bg-amber-50 text-amber-900 ring-amber-300 dark:bg-amber-950 dark:text-amber-200 dark:ring-amber-800',
+  Committed: 'bg-blue-50 text-blue-900 ring-blue-300 dark:bg-blue-950 dark:text-blue-200 dark:ring-blue-800',
+  Enrolled: 'bg-emerald-50 text-emerald-900 ring-emerald-300 dark:bg-emerald-950 dark:text-emerald-200 dark:ring-emerald-800',
+  Withdrawn: 'bg-zinc-50 text-zinc-500 ring-zinc-200 line-through dark:bg-zinc-900 dark:text-zinc-400 dark:ring-zinc-700',
+};
+const icon: Record<string, string> = { 'Intends to enter': '…', Entered: '→', Committed: '✓', Enrolled: '✓✓', Withdrawn: '↩' };
+---
+<span class:list={['inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[11px] font-bold ring-1 ring-inset whitespace-nowrap', cls[status]]}><span aria-hidden="true">{icon[status]}</span>{status}</span>

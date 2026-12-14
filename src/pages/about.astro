@@ -1,0 +1,23 @@
+---
+import Layout from '../layouts/Layout.astro';
+import { meta, IS_SAMPLE, SEASON, PORTAL, fmtDate } from '../lib/data';
+---
+<Layout title="About Portal Tracker: Data Sources & Methodology" description="Where Portal Tracker's college football transfer data comes from, how often it updates, and how net talent scores and position needs are calculated.">
+  <article class="prose-sm max-w-2xl space-y-4 text-[15px] leading-relaxed">
+    <h1 class="h1">About &amp; methodology</h1>
+    <h2 class="h2 pt-2">Data source</h2>
+    <p>Transfer data comes from the <a class="link" href="https://collegefootballdata.com">CollegeFootballData.com</a> API (transfer portal, rosters for hometowns, and prior-season player stats). Portal Tracker does not scrape any site. {IS_SAMPLE ? <strong>Right now the site shows fictional sample players. Real data replaces them automatically once the {SEASON} portal data is published.</strong> : `Current dataset: ${meta.count} players.`}</p>
+    <h2 class="h2 pt-2">Update schedule</h2>
+    <p>An automated job checks for new data every 2 hours during the portal period (window {fmtDate(PORTAL.windowOpen)}–{fmtDate(PORTAL.windowClose)}, {SEASON}) and once a day otherwise. If an update fails, the last good data stays live and the job retries on its next run. Usage is capped well below the API's free monthly limit.</p>
+    <h2 class="h2 pt-2">Statuses</h2>
+    <p><strong>Intends to enter</strong>: publicly announced, not yet in the portal. <strong>Entered</strong>: in the portal, uncommitted. <strong>Committed</strong>: pledged to a new school. <strong>Enrolled</strong>: committed and past the spring enrollment date. <strong>Withdrawn</strong>: withdrew from the portal and returned to their previous school.</p>
+    <h2 class="h2 pt-2">Net talent score</h2>
+    <p>Each player is worth points based on their transfer rating: (rating − 0.70) × 100, so a 0.90 player is 20 points. Unrated players use a star-based estimate (5★ 26, 4★ 18, 3★ 11, 2★ 6, unrated 4). A team's net talent score is incoming points minus outgoing points. Outgoing counts every player who has entered (or intends to enter) and has not withdrawn.</p>
+    <h2 class="h2 pt-2">Position needs</h2>
+    <p>A position is flagged when a team has lost more players there than it has added, and either the gap is two or more, or it has added none at all.</p>
+    <h2 class="h2 pt-2">Coaching changes</h2>
+    <p>Teams with a new head coach this cycle are tagged. The list is maintained by hand from public reporting.</p>
+    <h2 class="h2 pt-2">Trademarks</h2>
+    <p>Team names are used for identification only. Color badges are generated automatically and are not official logos or colors. Not affiliated with the NCAA, any conference or any school.</p>
+  </article>
+</Layout>

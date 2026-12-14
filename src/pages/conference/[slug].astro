@@ -1,0 +1,39 @@
+---
+import Layout from '../../layouts/Layout.astro';
+import TeamBadge from '../../components/TeamBadge.astro';
+import StatTile from '../../components/StatTile.astro';
+import { conferences, signed, SEASON, type ConfStats } from '../../lib/data';
+export function getStaticPaths() { return conferences.map((c) => ({ params: { slug: c.slug }, props: { c } })); }
+const { c } = Astro.props as { c: ConfStats };
+const rows = [...c.teams].sort((a, b) => b.talent - a.talent || b.net - a.net);
+---
+<Layout title={`${c.name} Transfer Portal Rankings ${SEASON}`} description={`${c.name} ${SEASON} transfer portal rankings: every team ranked by net gain, total incoming and talent score. ${c.inCount} incoming, ${c.outCount} outgoing.`} image={`/og/conference/${c.slug}.png`}>
+  <nav class="kicker mb-3"><a href="/conferences" class="hover:underline">Conferences</a> / {c.tier}</nav>
+  <h1 class="h1">{c.name} portal rankings</h1>
+  <div class="mt-5 grid grid-cols-2 gap-3 sm:grid-cols-4">
+    <StatTile label="Teams" value={c.teams.length} />
+    <StatTile label="Incoming" value={c.inCount} />
+    <StatTile label="Outgoing" value={c.outCount} />
+    <StatTile label="Net talent" value={signed(c.talent)} tone={c.talent > 0 ? 'gain' : c.talent < 0 ? 'loss' : 'neutral'} />
+  </div>
+  <p class="mt-6 mb-2 text-sm text-zinc-500">Tap a column header to re-rank by net gain, incoming, or talent score.</p>
+  <div class="-mx-4 overflow-x-auto sm:mx-0">
+    <table class="tbl" data-sortable>
+      <caption class="sr-only">{c.name} teams ranked by transfer portal results</caption>
+      <thead><tr><th data-sort="num">#</th><th data-sort="text">Team</th><th data-sort="num">Net talent</th><th data-sort="num">Net</th><th data-sort="num">In</th><th data-sort="num">Out</th><th>Top need</th></tr></thead>
+      <tbody>
+        {rows.map((t, i) => (
+          <tr>
+            <td class="tabular-nums text-zinc-500">{i + 1}</td>
+            <td><TeamBadge name={t.name} />{t.coach && <span class="ml-2 chip border-violet-400 py-0 text-[10px]" title="New head coach">New HC</span>}</td>
+            <td class:list={['font-bold tabular-nums', t.talent > 0 ? 'gain' : t.talent < 0 ? 'loss' : '']} data-v={t.talent}>{signed(t.talent)}</td>
+            <td class="tabular-nums" data-v={t.net}>{signed(t.net)}</td>
+            <td class="tabular-nums">{t.inCount}</td>
+            <td class="tabular-nums">{t.outCount}</td>
+            <td class="text-xs">{t.needs[0] ? `${t.needs[0].pos}: ${t.needs[0].text}` : '—'}</td>
+          </tr>
+        ))}
+      </tbody>
+    </table>
+  </div>
+</Layout>

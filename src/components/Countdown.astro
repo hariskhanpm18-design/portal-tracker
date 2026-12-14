@@ -1,0 +1,29 @@
+---
+import { PORTAL } from '../lib/data';
+// Window open/close are interpreted as Eastern time (start of open day, end of close day).
+const open = `${PORTAL.windowOpen}T00:00:00-05:00`;
+const close = `${PORTAL.windowClose}T23:59:59-05:00`;
+---
+<div class="countdown" data-open={open} data-close={close}>
+  <div class="kicker" data-cd-label>Transfer window opens in</div>
+  <div class="mt-1 flex gap-3 font-black tabular-nums" aria-live="off">
+    {['days', 'hrs', 'min', 'sec'].map((u) => (<div class="min-w-14 rounded-lg bg-zinc-900 px-2 py-2 text-center text-white dark:bg-white dark:text-zinc-900"><div class="text-2xl leading-none sm:text-3xl" data-cd={u}>–</div><div class="mt-1 text-[10px] font-bold uppercase tracking-wider opacity-70">{u}</div></div>))}
+  </div>
+</div>
+<script>
+  document.querySelectorAll<HTMLElement>('.countdown').forEach((el) => {
+    const open = new Date(el.dataset.open!).getTime(), close = new Date(el.dataset.close!).getTime();
+    const label = el.querySelector('[data-cd-label]')!;
+    const set = (u: string, v: number) => { const n = el.querySelector(`[data-cd="${u}"]`); if (n) n.textContent = String(v).padStart(u === 'days' ? 1 : 2, '0'); };
+    const tick = () => {
+      const now = Date.now();
+      let target = open; let text = 'Transfer window opens in';
+      if (now >= open && now < close) { target = close; text = 'Window is OPEN — closes in'; }
+      else if (now >= close) { label.textContent = 'The transfer window has closed'; ['days', 'hrs', 'min', 'sec'].forEach((u) => set(u, 0)); return; }
+      label.textContent = text;
+      let s = Math.max(0, Math.floor((target - now) / 1000));
+      set('days', Math.floor(s / 86400)); s %= 86400; set('hrs', Math.floor(s / 3600)); s %= 3600; set('min', Math.floor(s / 60)); set('sec', s % 60);
+    };
+    tick(); setInterval(tick, 1000);
+  });
+</script>

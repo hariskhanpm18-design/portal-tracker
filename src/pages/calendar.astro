@@ -1,0 +1,46 @@
+---
+import Layout from '../layouts/Layout.astro';
+import Countdown from '../components/Countdown.astro';
+import { PORTAL, SEASON, fmtDate, events } from '../lib/data';
+import { CALENDAR_EVENTS } from '../../config/portal.config.mjs';
+
+const open = new Date(PORTAL.windowOpen + 'T12:00:00Z'), close = new Date(PORTAL.windowClose + 'T12:00:00Z');
+const evByDate = new Map<string, string[]>();
+for (const e of CALENDAR_EVENTS) (evByDate.get(e.date) ?? evByDate.set(e.date, []).get(e.date)!).push(e.label);
+const activity = new Map<string, number>();
+for (const e of events) activity.set(e.date, (activity.get(e.date) ?? 0) + 1);
+// Months to show: the month before the window through the month it closes.
+const months = [new Date(Date.UTC(open.getUTCFullYear(), open.getUTCMonth() - 1, 1)), new Date(Date.UTC(open.getUTCFullYear(), open.getUTCMonth(), 1))];
+const iso = (d: Date) => d.toISOString().slice(0, 10);
+function grid(m: Date) {
+  const first = new Date(m), cells: (Date | null)[] = Array(first.getUTCDay()).fill(null);
+  for (let d = new Date(first); d.getUTCMonth() === m.getUTCMonth(); d = new Date(d.getTime() + 86400000)) cells.push(d);
+  return cells;
+}
+const today = iso(new Date());
+---
+<Layout title={`Transfer Portal Calendar ${SEASON}: Window Dates & Countdown`} description={`The ${SEASON} FBS transfer portal window runs ${fmtDate(PORTAL.windowOpen)}–${fmtDate(PORTAL.windowClose)}. Countdown, key dates, and the postseason extension.`}>
+  <h1 class="h1">Portal calendar</h1>
+  <div class="card mt-5"><Countdown /></div>
+  <div class="mt-6 grid gap-4 lg:grid-cols-[1fr_20rem]">
+    <div class="grid gap-4 sm:grid-cols-2">
+      {months.map((m) => (
+        <section class="card" aria-label={m.toLocaleDateString('en-US', { month: 'long', year: 'numeric', timeZone: 'UTC' })}>
+          <h2 class="h2 mb-2">{m.toLocaleDateString('en-US', { month: 'long', year: 'numeric', timeZone: 'UTC' })}</h2>
+          <div class="grid grid-cols-7 gap-1 text-center text-xs">
+            {['S', 'M', 'T', 'W', 'T', 'F', 'S'].map((d) => <div class="kicker">{d}</div>)}
+            {grid(m).map((d) => { if (!d) return <div />; const k = iso(d); const inWin = d >= open && d <= close; const ev = evByDate.get(k); const n = activity.get(k); return (
+              <div class:list={['relative aspect-square rounded-md p-1 leading-tight', inWin ? 'bg-brand-600 font-bold text-white' : 'bg-zinc-100 dark:bg-zinc-900', k === today && 'ring-2 ring-amber-500']} data-tip={[ev?.join('; '), n ? `${n} portal updates` : null, inWin ? 'Transfer window open' : null].filter(Boolean).join(' · ') || undefined}>
+                {d.getUTCDate()}{ev && <span class="absolute bottom-1 left-1/2 h-1.5 w-1.5 -translate-x-1/2 rounded-full bg-amber-500"></span>}
+              </div>); })}
+          </div>
+        </section>))}
+    </div>
+    <section class="card" aria-labelledby="kd-h">
+      <h2 id="kd-h" class="h2 mb-3">Key dates</h2>
+      <ol class="space-y-3 text-sm">{CALENDAR_EVENTS.map((e: any) => (<li class="flex gap-3"><time class="kicker w-14 shrink-0 pt-0.5" datetime={e.date}>{fmtDate(e.date)}</time><span>{e.label}</span></li>))}</ol>
+      <p class="mt-4 text-xs text-zinc-500">Players at schools that change head coaches get a separate 15-day window. Players whose teams are still playing on or after Jan 12 get 5 days after their final game. The window limits when a player can <em>enter</em>; commitments can come later.</p>
+    </section>
+  </div>
+  <p class="mt-4 text-xs text-zinc-500"><span class="mr-1 inline-block h-3 w-3 rounded-sm bg-brand-600 align-middle"></span>Window open <span class="ml-3 mr-1 inline-block h-2 w-2 rounded-full bg-amber-500 align-middle"></span>Key date <span class="ml-3 mr-1 inline-block h-3 w-3 rounded-sm ring-2 ring-amber-500 align-middle"></span>Today</p>
+</Layout>

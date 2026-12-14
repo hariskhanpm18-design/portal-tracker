@@ -1,0 +1,15 @@
+---
+interface Props { text: string }
+const { text } = Astro.props;
+const url = new URL(Astro.url.pathname, Astro.site!).href;
+const enc = encodeURIComponent;
+const links = [
+  ['X', `https://twitter.com/intent/tweet?text=${enc(text)}&url=${enc(url)}`],
+  ['Facebook', `https://www.facebook.com/sharer/sharer.php?u=${enc(url)}`],
+  ['Reddit', `https://www.reddit.com/submit?url=${enc(url)}&title=${enc(text)}`],
+];
+---
+<div class="flex flex-wrap items-center gap-2" aria-label="Share">
+  <button type="button" class="btn" data-share><svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M4 12v7a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-7M16 6l-4-4-4 4M12 2v14"/></svg><span data-label>Share</span></button>
+  {links.map(([n, href]) => <a class="btn" href={href} target="_blank" rel="noopener nofollow">{n}</a>)}
+</div>

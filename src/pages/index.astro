@@ -1,0 +1,58 @@
+---
+import Layout from '../layouts/Layout.astro';
+import TeamBadge from '../components/TeamBadge.astro';
+import StatusPill from '../components/StatusPill.astro';
+import StatTile from '../components/StatTile.astro';
+import Countdown from '../components/Countdown.astro';
+import { recentEvents, playerById, teams, players, isAvailable, totals, signed, fmtDate, starStr, PORTAL, SEASON } from '../lib/data';
+const latest = recentEvents.slice(0, 8);
+const topClasses = [...teams].sort((a, b) => b.talentIn - a.talentIn).slice(0, 6);
+const available = players.filter(isAvailable).sort((a, b) => b.value - a.value).slice(0, 6);
+const winOpen = fmtDate(PORTAL.windowOpen), winClose = fmtDate(PORTAL.windowClose);
+---
+<Layout title={`Portal Tracker: ${SEASON} College Football Transfer Portal Tracker`} description={`Track every ${SEASON} college football transfer for Power 4 and Group of 6 programs: live feed, team portal classes, position needs, leaderboards and conference flow. Window: ${winOpen}–${winClose}, ${SEASON}.`}>
+  <section class="grid gap-6 lg:grid-cols-[1fr_auto] lg:items-end">
+    <div>
+      <p class="kicker">{SEASON} college football transfer portal</p>
+      <h1 class="mt-1 text-3xl font-black tracking-tight sm:text-5xl">Every move. Every team.<br class="hidden sm:block" /> Power 4 + Group of 6.</h1>
+      <p class="mt-3 max-w-2xl text-zinc-600 dark:text-zinc-400">Entries, commitments and withdrawals for all {teams.length} P4 and G6 programs, updated automatically every two hours during the window ({winOpen}–{winClose}).</p>
+    </div>
+    <div class="card"><Countdown /></div>
+  </section>
+
+  <div class="mt-6 grid grid-cols-2 gap-3 sm:grid-cols-4">
+    <StatTile label="In the portal" value={totals.active} sub={`${totals.withdrawn} withdrawn`} />
+    <StatTile label="Committed" value={totals.committed} sub={`${totals.pctCommitted}% of active`} />
+    <StatTile label="Still available" value={totals.available} />
+    <StatTile label="Teams tracked" value={teams.length} sub={`${teams.filter((t) => t.coach).length} with new head coaches`} />
+  </div>
+
+  <div class="mt-8 grid gap-6 lg:grid-cols-[1fr_22rem]">
+    <section aria-labelledby="latest-h">
+      <div class="mb-2 flex items-baseline justify-between"><h2 id="latest-h" class="h2">Latest moves</h2><a class="link text-sm" href="/feed">Full feed →</a></div>
+      <ul class="space-y-2">
+        {latest.map((e) => { const p = playerById.get(e.id)!; return (
+          <li class="card flex flex-wrap items-center gap-x-3 gap-y-1 py-3">
+            <time class="kicker w-12" datetime={e.date}>{fmtDate(e.date)}</time><StatusPill status={e.to} />
+            <a class="link" href={`/player/${p.slug}`}>{p.name}</a><span class="text-sm text-zinc-500">{p.position} <span class="text-amber-500">{starStr(p.stars)}</span></span>
+            <span class="ml-auto flex items-center gap-2 text-sm"><TeamBadge name={p.origin} showName={false} /><span class="text-zinc-400" aria-hidden="true">→</span><TeamBadge name={e.to === 'Withdrawn' ? p.origin : p.destination} showName={false} /><span class="sr-only">{p.origin} to {p.destination ?? 'uncommitted'}</span></span>
+          </li>); })}
+      </ul>
+    </section>
+    <div class="space-y-6">
+      <section class="card" aria-labelledby="classes-h">
+        <div class="mb-2 flex items-baseline justify-between"><h2 id="classes-h" class="h2">Top classes</h2><a class="link text-sm" href="/leaderboards">All →</a></div>
+        <ol class="space-y-2 text-sm">{topClasses.map((t, i) => (<li class="flex items-center justify-between"><span class="flex items-center gap-2"><span class="w-4 text-zinc-400 tabular-nums">{i + 1}</span><TeamBadge name={t.name} /></span><span class="tabular-nums text-xs"><strong>{t.talentIn}</strong> pts · {signed(t.net)}</span></li>))}</ol>
+      </section>
+      <section class="card" aria-labelledby="avail-h">
+        <div class="mb-2 flex items-baseline justify-between"><h2 id="avail-h" class="h2">Best available</h2><a class="link text-sm" href="/leaderboards#available">All →</a></div>
+        <ol class="space-y-2 text-sm">{available.map((p) => (<li class="flex items-center justify-between gap-2"><a class="link" href={`/player/${p.slug}`}>{p.name}</a><span class="text-xs text-zinc-500">{p.position} · <span class="text-amber-500">{starStr(p.stars)}</span> · {p.origin}</span></li>))}</ol>
+      </section>
+    </div>
+  </div>
+
+  <section class="mt-10 grid gap-3 sm:grid-cols-3" aria-label="Explore">
+    {[['/flow', 'Conference flow', 'Who moved up from G6 to P4, and who moved down'], ['/compare', 'Compare teams', 'Put 2–3 portal classes side by side'], ['/watchlist', 'Your watchlist', 'Star teams and players for a personal feed']].map(([href, t, d]) => (
+      <a href={href} class="card no-underline transition hover:border-brand-500"><div class="font-extrabold">{t} →</div><div class="mt-1 text-sm text-zinc-500">{d}</div></a>))}
+  </section>
+</Layout>

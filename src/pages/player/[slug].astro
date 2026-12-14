@@ -1,0 +1,77 @@
+---
+import Layout from '../../layouts/Layout.astro';
+import TeamBadge from '../../components/TeamBadge.astro';
+import StatusPill from '../../components/StatusPill.astro';
+import WatchButton from '../../components/WatchButton.astro';
+import ShareButtons from '../../components/ShareButtons.astro';
+import { players, eventsByPlayer, starStr, fmtDate, fmtRating, confName, SEASON, type Player } from '../../lib/data';
+
+export function getStaticPaths() {
+  return players.map((p) => ({ params: { slug: p.slug }, props: { p } }));
+}
+const { p } = Astro.props as { p: Player };
+const timeline = [...(eventsByPlayer.get(p.id) ?? [])].sort((a, b) => a.date.localeCompare(b.date));
+const STAT_LABELS: Record<string, string> = { games: 'Games', starts: 'Starts', passYds: 'Pass yds', passTD: 'Pass TD', int: 'INT', compPct: 'Comp %', rushYds: 'Rush yds', rushTD: 'Rush TD', carries: 'Carries', rec: 'Receptions', recYds: 'Rec yds', recTD: 'Rec TD', tackles: 'Tackles', tfl: 'TFL', sacks: 'Sacks', pbu: 'PBU', fgm: 'FG made', fga: 'FG att', puntAvg: 'Punt avg' };
+const dest = p.status === 'Withdrawn' ? `returned to ${p.origin}` : p.destination ? `committed to ${p.destination}` : 'uncommitted';
+const headline = `${p.name} (${p.position}) transfer: ${p.origin} → ${p.status === 'Withdrawn' ? 'withdrawn' : p.destination ?? 'uncommitted'}`;
+const peers = players.filter((x) => x.id !== p.id && x.posGroup === p.posGroup && (x.status === 'Entered')).sort((a, b) => b.value - a.value).slice(0, 5);
+const facts: [string, string][] = [
+  ['Position', p.position], ['Rating', `${starStr(p.stars)} ${fmtRating(p.rating)}`], ['Eligibility left', p.eligibilityYears ? `${p.eligibilityYears} yr${p.eligibilityYears > 1 ? 's' : ''}` : '—'],
+  ['Hometown', p.hometown ?? '—'], ['Transfer eligibility', p.transferEligibility ?? '—'],
+  ['Entered portal', fmtDate(p.dateEntered ?? p.dateAnnounced)], ['Committed', fmtDate(p.dateCommitted)],
+  ['From', `${p.origin} (${confName(p.originConf)})`], ['To', p.destination && p.status !== 'Withdrawn' ? `${p.destination} (${confName(p.destConf)})` : '—'],
+];
+---
+<Layout title={`${headline} | ${SEASON} Transfer Portal`} description={`${p.name}, ${p.stars ? p.stars + '-star ' : ''}${p.position} from ${p.origin}, entered the ${SEASON} transfer portal and is ${dest}. Full transfer history, timeline and stats.`} image={`/og/player/${p.slug}.png`}>
+  <nav class="kicker mb-3" aria-label="Breadcrumb"><a href="/feed" class="hover:underline">Transfers</a> / {p.posGroup}</nav>
+  <div class="flex flex-wrap items-start justify-between gap-4">
+    <div>
+      <h1 class="h1">{p.name}</h1>
+      <p class="mt-1 text-zinc-600 dark:text-zinc-400">{p.position} · {p.hometown ?? 'Hometown unknown'}</p>
+      <div class="mt-3 flex flex-wrap items-center gap-3">
+        <TeamBadge name={p.origin} size="md" />
+        <span aria-hidden="true" class="text-xl text-zinc-400">→</span>
+        <TeamBadge name={p.status === 'Withdrawn' ? p.origin : p.destination} size="md" />
+        <StatusPill status={p.status} />
+      </div>
+    </div>
+    <WatchButton kind="player" id={p.slug} />
+  </div>
+
+  <div class="mt-6 grid gap-4 lg:grid-cols-2">
+    <section class="card" aria-labelledby="facts-h">
+      <h2 id="facts-h" class="h2 mb-3">Profile</h2>
+      <dl class="grid grid-cols-2 gap-x-4 gap-y-3 text-sm">
+        {facts.map(([k, v]) => (<div><dt class="kicker">{k}</dt><dd class="mt-0.5 font-semibold">{v}</dd></div>))}
+      </dl>
+    </section>
+    <section class="card" aria-labelledby="tl-h">
+      <h2 id="tl-h" class="h2 mb-3">Transfer timeline</h2>
+      <ol class="relative ml-2 border-l-2 border-zinc-200 dark:border-zinc-700">
+        {timeline.map((e) => (
+          <li class="mb-4 ml-4">
+            <span class="absolute -left-[7px] mt-1.5 h-3 w-3 rounded-full border-2 border-white bg-brand-600 dark:border-[#121417]"></span>
+            <time class="kicker" datetime={e.date}>{fmtDate(e.date)}</time>
+            <p class="mt-0.5 text-sm"><StatusPill status={e.to} /> <span class="ml-1">{e.note}</span></p>
+          </li>
+        ))}
+      </ol>
+    </section>
+  </div>
+
+  <section class="card mt-4" aria-labelledby="stats-h">
+    <h2 id="stats-h" class="h2 mb-3">{SEASON - 1} stats{p.stats ? ` at ${p.origin}` : ''}</h2>
+    {p.stats ? (
+      <dl class="grid grid-cols-3 gap-3 sm:grid-cols-6">
+        {Object.entries(p.stats).filter(([k]) => STAT_LABELS[k]).map(([k, v]) => (<div class="rounded-lg bg-zinc-100 p-3 text-center dark:bg-zinc-900"><dt class="kicker">{STAT_LABELS[k]}</dt><dd class="mt-1 text-xl font-black tabular-nums">{v}</dd></div>))}
+      </dl>) : <p class="text-sm text-zinc-500">No prior-season stats available.</p>}
+  </section>
+
+  {peers.length > 0 && (
+    <section class="mt-6" aria-labelledby="peers-h">
+      <h2 id="peers-h" class="h2 mb-2">Best available {p.posGroup}s</h2>
+      <ul class="flex flex-wrap gap-2">{peers.map((x) => <li><a class="chip no-underline hover:border-brand-500" href={`/player/${x.slug}`}>{x.name} · {x.origin}</a></li>)}</ul>
+    </section>)}
+
+  <div class="mt-8"><ShareButtons text={headline} /></div>
+</Layout>

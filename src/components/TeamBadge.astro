@@ -1,0 +1,15 @@
+---
+import { teamColor, teamInitials } from '../../lib/model.mjs';
+import { teamUrl } from '../lib/data';
+interface Props { name: string | null; size?: 'sm' | 'md' | 'lg'; link?: boolean; showName?: boolean }
+const { name, size = 'sm', link = true, showName = true } = Astro.props;
+const label = name ?? 'Uncommitted';
+const c = name ? teamColor(name) : { bg: '#9ca3af', fg: '#fff' };
+const dim = { sm: 'h-6 w-6 text-[9px]', md: 'h-9 w-9 text-xs', lg: 'h-14 w-14 text-base' }[size];
+const href = link ? teamUrl(name) : null;
+const Tag = href ? 'a' : 'span';
+---
+<Tag href={href ?? undefined} class:list={['inline-flex items-center gap-2 align-middle', href && 'no-underline hover:underline']}>
+  <span class:list={['grid shrink-0 place-items-center rounded-md font-black tracking-tight', dim]} style={`background:${c.bg};color:${c.fg}`} aria-hidden="true">{name ? teamInitials(name) : '?'}</span>
+  {showName && <span class:list={['font-semibold', !name && 'italic text-zinc-500']}>{label}</span>}
+</Tag>
