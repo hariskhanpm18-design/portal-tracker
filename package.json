@@ -9,7 +9,7 @@
     "preview": "astro preview",
     "seed": "node scripts/seed.mjs",
     "fetch-data": "node scripts/fetch.mjs",
-    "test": "node --test tests/"
+    "test": "node --test \"tests/**/*.test.mjs\""
   },
   "engines": {
     "node": ">=20"
