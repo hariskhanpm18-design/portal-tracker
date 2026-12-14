@@ -5,6 +5,6 @@ export default defineConfig({
   site: process.env.SITE_URL || 'https://portal-tracker.pages.dev',
   output: 'static',
   trailingSlash: 'ignore',
-  build: { format: 'directory', inlineStylesheets: 'always' },
+  build: { format: 'directory', inlineStylesheets: 'never' },
   vite: { plugins: [tailwindcss()] },
 });
