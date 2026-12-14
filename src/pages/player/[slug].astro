@@ -16,7 +16,7 @@ const dest = p.status === 'Withdrawn' ? `returned to ${p.origin}` : p.destinatio
 const headline = `${p.name} (${p.position}) transfer: ${p.origin} → ${p.status === 'Withdrawn' ? 'withdrawn' : p.destination ?? 'uncommitted'}`;
 const peers = players.filter((x) => x.id !== p.id && x.posGroup === p.posGroup && (x.status === 'Entered')).sort((a, b) => b.value - a.value).slice(0, 5);
 const facts: [string, string][] = [
-  ['Position', p.position], ['Rating', `${starStr(p.stars)} ${fmtRating(p.rating)}`], ['Eligibility left', p.eligibilityYears ? `${p.eligibilityYears} yr${p.eligibilityYears > 1 ? 's' : ''}` : '—'],
+  ['Position', p.position], ['Rating', `${starStr(p.stars)} ${fmtRating(p.rating)}`], ['Eligibility left', p.eligibilityYears ? `${(p as any).eligibilityEstimated ? '~' : ''}${p.eligibilityYears} yr${p.eligibilityYears > 1 ? 's' : ''}${(p as any).eligibilityEstimated ? ' (est.)' : ''}` : '—'],
   ['Hometown', p.hometown ?? '—'], ['Transfer eligibility', p.transferEligibility ?? '—'],
   ['Entered portal', fmtDate(p.dateEntered ?? p.dateAnnounced)], ['Committed', fmtDate(p.dateCommitted)],
   ['From', `${p.origin} (${confName(p.originConf)})`], ['To', p.destination && p.status !== 'Withdrawn' ? `${p.destination} (${confName(p.destConf)})` : '—'],

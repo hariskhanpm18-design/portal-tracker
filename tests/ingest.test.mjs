@@ -55,7 +55,7 @@ test('roster/stats caches join by name + team', () => {
   const stats = compactStats([{ player: 'Test Player', team: 'Ohio State', category: 'passing', statType: 'YDS', stat: '2500' }]);
   const { players } = buildPlayers([row({})], { players: [] }, { roster, stats, today: '2027-01-05', season: 2027 });
   assert.equal(players[0].hometown, 'Akron, OH');
-  assert.equal(players[0].eligibilityYears, 2);
+  assert.equal(players[0].eligibilityYears, 1);
   assert.equal(players[0].stats.passYds, 2500);
 });
 
